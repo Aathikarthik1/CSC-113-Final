@@ -16,6 +16,10 @@ export function loadTTS() {
   worker.postMessage({ type: 'load', cfg: TTS });
 }
 
-export function synthesize(text, voice) {
-  worker.postMessage({ type: 'speak', text, voice });
+export function synthesize(text, voice, epoch) {
+  worker.postMessage({ type: 'speak', text, voice, epoch });
+}
+
+export function cancelTTS(epoch) {
+  worker.postMessage({ type: 'epoch', epoch });
 }

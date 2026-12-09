@@ -1,4 +1,5 @@
 import { bus } from '../bus.js';
+import { getState } from '../state.js';
 import { generate } from './llm.js';
 import { mara } from './persona.js';
 
@@ -6,7 +7,7 @@ const MAX_HISTORY = 8;
 const history = [];
 let reply = '';
 let buffer = '';
-let busy = false;
+let busy = false; // the model is still generating
 
 function flushSentences(final = false) {
   const re = /^([\s\S]*?[.!?…]+["')\]]*)\s+/;
@@ -22,9 +23,26 @@ function flushSentences(final = false) {
   }
 }
 
+// Cuts the NPC off if it is thinking or speaking. Safe to call anytime.
+export function interruptIfActive() {
+  const s = getState();
+  if (s !== 'thinking' && s !== 'speaking') return;
+
+  if (busy) {
+    const partial = reply.trim();
+    if (partial) history.push({ role: 'assistant', content: partial });
+    busy = false;
+  }
+  reply = '';
+  buffer = '';
+  bus.emit('interrupt');
+}
+
 export function setupChat() {
   bus.on('user:text', (text) => {
-    if (busy) return;
+    if (getState() === 'loading') return;
+    interruptIfActive();
+
     busy = true;
     reply = '';
     buffer = '';
@@ -48,8 +66,9 @@ export function setupChat() {
 
   bus.on('llm:done', () => {
     flushSentences(true);
-    history.push({ role: 'assistant', content: reply.trim() });
+    if (reply.trim()) history.push({ role: 'assistant', content: reply.trim() });
     busy = false;
+    bus.emit('npc:reply-complete');
   });
 
   bus.on('llm:error', () => {

@@ -1,41 +1,58 @@
 import { bus } from '../bus.js';
+import { getState } from '../state.js';
 import { transcribe } from './stt.js';
 import { unlockAudio } from './audio.js';
+import { interruptIfActive } from './chat.js';
 
 let recorder = null;
 let stream = null;
 let chunks = [];
 let startedAt = 0;
 let sttReady = false;
-let locked = false; // true while the NPC is thinking or speaking
+let holding = false;
+let starting = false;
 
 const btn = () => document.getElementById('micBtn');
 const input = () => document.getElementById('textInput');
 
 function refresh() {
-  const b = btn();
-  b.disabled = !sttReady || locked;
-  b.title = !sttReady ? 'Voice input is loading...' : 'Hold to talk';
+  const s = getState();
+  btn().disabled = !sttReady || s === 'loading' || s === 'transcribing';
+  btn().title = !sttReady ? 'Voice input is loading...' : 'Hold to talk';
+  btn().textContent = s === 'listening' ? '🔴' : s === 'transcribing' ? '⏳' : '🎤';
 }
 
 async function toMono16k(blob) {
   const ctx = new AudioContext({ sampleRate: 16000 });
   const decoded = await ctx.decodeAudioData(await blob.arrayBuffer());
   await ctx.close();
-  return decoded.getChannelData(0).slice(); // Float32Array, 16 kHz mono
+  return decoded.getChannelData(0).slice();
 }
 
 async function start() {
-  if (recorder || btn().disabled) return;
+  if (recorder || starting || btn().disabled) return;
+  starting = true;
+  holding = true;
   unlockAudio();
+
   try {
     stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true },
     });
   } catch {
+    starting = false;
+    holding = false;
     input().placeholder = 'Microphone blocked. Allow it in the address bar.';
     return;
   }
+  starting = false;
+
+  if (!holding) { // released before the mic was ready
+    stream.getTracks().forEach((t) => t.stop());
+    stream = null;
+    return;
+  }
+
   chunks = [];
   recorder = new MediaRecorder(stream);
   recorder.ondataavailable = (e) => chunks.push(e.data);
@@ -43,28 +60,28 @@ async function start() {
     stream.getTracks().forEach((t) => t.stop());
     const heldMs = performance.now() - startedAt;
     recorder = null;
+
     if (heldMs < 400 || chunks.length === 0) {
-      btn().textContent = '🎤';
-      input().placeholder = 'Hold the mic button and speak';
+      bus.emit('mic:cancel');
       return;
     }
-    btn().textContent = '⏳';
-    input().placeholder = 'Transcribing...';
+    bus.emit('mic:stop');
     try {
       transcribe(await toMono16k(new Blob(chunks)));
     } catch (err) {
       console.error('Audio decode error:', err);
-      btn().textContent = '🎤';
-      input().placeholder = 'Could not read the recording. Try again.';
+      bus.emit('mic:cancel');
     }
   };
+
+  interruptIfActive();   // pressing the mic cuts the NPC off
   recorder.start();
   startedAt = performance.now();
-  btn().textContent = '🔴';
-  input().placeholder = 'Listening...';
+  bus.emit('mic:start');
 }
 
 function stop() {
+  holding = false;
   if (recorder && recorder.state === 'recording') recorder.stop();
 }
 
@@ -73,25 +90,21 @@ export function setupMic() {
   b.addEventListener('pointerdown', (e) => { e.preventDefault(); start(); });
   b.addEventListener('pointerup', stop);
   b.addEventListener('pointerleave', stop);
+  b.addEventListener('pointercancel', stop);
   refresh();
 
   bus.on('stt:ready', () => { sttReady = true; refresh(); });
+  bus.on('state:change', refresh);
 
   bus.on('stt:text', (raw) => {
-    btn().textContent = '🎤';
-    input().placeholder = 'Say something...';
     // Whisper prints tags like [BLANK_AUDIO] or (music) for silence and noise
     const text = raw.replace(/\[.*?\]|\(.*?\)/g, '').trim();
     if (text) bus.emit('user:text', text);
+    else bus.emit('mic:cancel');
   });
 
   bus.on('stt:error', (msg) => {
     console.error('STT error:', msg);
-    btn().textContent = '🎤';
-    input().placeholder = 'Speech recognition error (see Console)';
+    bus.emit('mic:cancel');
   });
-
-  bus.on('npc:start', () => { locked = true; refresh(); });
-  bus.on('npc:speaking-end', () => { locked = false; refresh(); });
-  bus.on('llm:error', () => { locked = false; refresh(); });
 }

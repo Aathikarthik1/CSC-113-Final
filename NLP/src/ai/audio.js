@@ -2,6 +2,7 @@ let ctx = null;
 let analyser = null;
 let data = null;
 let level = 0;
+let current = null;
 
 function ensure() {
   if (ctx) return;
@@ -12,7 +13,7 @@ function ensure() {
   data = new Uint8Array(analyser.fftSize);
 }
 
-// Browsers only allow audio after a user gesture. Call this on Send.
+// Browsers only allow audio after a user gesture.
 export function unlockAudio() {
   ensure();
   if (ctx.state === 'suspended') ctx.resume();
@@ -25,8 +26,19 @@ export function playSamples(samples, rate, onEnd) {
   const src = ctx.createBufferSource();
   src.buffer = buffer;
   src.connect(analyser);
-  src.onended = onEnd;
+  src.onended = () => {
+    if (current === src) current = null;
+    onEnd();
+  };
+  current = src;
   src.start();
+}
+
+export function stopAudio() {
+  if (!current) return;
+  current.onended = null;
+  try { current.stop(); } catch {}
+  current = null;
 }
 
 // Returns 0..1 for how loud the audio is right now (smoothed).
