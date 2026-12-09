@@ -6,6 +6,10 @@ import { createBubble } from './three/bubble.js';
 import { setupInputBar } from './ui/inputbar.js';
 import { setupChat } from './ai/chat.js';
 import { loadModel } from './ai/llm.js';
+import { setupSpeech } from './ai/speech.js';
+import { loadTTS } from './ai/tts.js';
+import { getLevel } from './ai/audio.js';
+import { createLipSync } from './three/lipsync.js';
 
 async function boot() {
   const stage = createStage(document.getElementById('stage'));
@@ -34,6 +38,7 @@ async function boot() {
 
   stage.scene.add(npc.model, user.model);
   const npcBubble = createBubble(npc.model);
+  const npcLipSync = createLipSync(npc.model);
   const userBubble = createBubble(user.model);
   setupInputBar();
   
@@ -64,39 +69,42 @@ window.npcBubble = npcBubble; // for testing from the Console
     input.disabled = false;
     input.placeholder = 'Say something...';
     input.focus();
+    loadTTS();
   });
   
   bus.on('llm:error', (msg) => {
     console.error('LLM error:', msg);
     input.placeholder = 'AI error (see Console)';
   });
-  
-  let started = false;
-  
+
+  setupSpeech();
+
   bus.on('npc:start', () => {
-    started = false;
     input.disabled = true;
     npcBubble.show('...');
   });
   
-  bus.on('npc:token', (t) => {
-    if (!started) {
-      started = true;
-      npcBubble.show('');
-      npc.play('talk');
-    }
-    npcBubble.append(t);
+  bus.on('npc:speaking-start', () => {
+    npcBubble.show('');
+    npc.play('talk');
   });
   
-  bus.on('npc:reply-complete', (text) => {
-    const talkMs = Math.max(1500, text.length * 55);
-    setTimeout(() => {
-      npc.play('idle');
-      npcBubble.hideAfter(3000);
-      input.disabled = false;
-      input.focus();
-    }, talkMs);
+  bus.on('npc:line', (text) => {
+    npcBubble.append(text + ' ');
   });
+  
+  bus.on('npc:speaking-end', () => {
+    npc.play('idle');
+    npcBubble.hideAfter(3000);
+    input.disabled = false;
+    input.focus();
+  });
+  
+  bus.on('llm:error', () => {
+    input.disabled = false;
+  });
+  
+  bus.on('tts:error', (msg) => console.error('TTS error:', msg));
   
   loadModel();
 
@@ -104,6 +112,7 @@ window.npcBubble = npcBubble; // for testing from the Console
     const dt = clock.getDelta();
     npc.mixer.update(dt);
     user.mixer.update(dt);
+    npcLipSync.update(getLevel());
     stage.renderer.render(stage.scene, stage.camera);
     stage.labelRenderer.render(stage.scene, stage.camera);
   });

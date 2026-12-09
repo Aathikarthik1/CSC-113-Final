@@ -1,4 +1,5 @@
 import { bus } from '../bus.js';
+import { unlockAudio } from '../ai/audio.js';
 
 export function setupInputBar() {
   const form = document.getElementById('inputBar');
@@ -6,6 +7,7 @@ export function setupInputBar() {
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
+    unlockAudio();
     const text = input.value.trim();
     if (!text) return;
     input.value = '';

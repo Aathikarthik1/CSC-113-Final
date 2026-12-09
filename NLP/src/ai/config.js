@@ -3,3 +3,9 @@ export const MODEL = {
     device: 'webgpu',
     dtype: 'q4',
   };
+
+export const TTS = {
+    id: 'onnx-community/Kokoro-82M-v1.0-ONNX',
+    device: 'wasm',
+    dtype: 'q8',
+  };
