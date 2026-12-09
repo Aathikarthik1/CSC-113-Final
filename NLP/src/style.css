@@ -39,3 +39,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #111; }
     pointer-events: none;
   }
   .bubble.visible { opacity: 1; }
+
+#micBtn { min-width: 52px; }
+ #micBtn:disabled { opacity: 0.45; cursor: not-allowed; }

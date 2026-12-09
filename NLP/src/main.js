@@ -10,6 +10,8 @@ import { setupSpeech } from './ai/speech.js';
 import { loadTTS } from './ai/tts.js';
 import { getLevel } from './ai/audio.js';
 import { createLipSync } from './three/lipsync.js';
+import { setupMic } from './ai/mic.js';
+import { loadSTT } from './ai/stt.js';
 
 async function boot() {
   const stage = createStage(document.getElementById('stage'));
@@ -78,6 +80,8 @@ window.npcBubble = npcBubble; // for testing from the Console
   });
 
   setupSpeech();
+  setupMic();
+  bus.on('tts:ready', () => loadSTT());
 
   bus.on('npc:start', () => {
     input.disabled = true;

@@ -9,3 +9,9 @@ export const TTS = {
     device: 'wasm',
     dtype: 'q8',
   };
+
+export const STT = {
+    id: 'onnx-community/whisper-tiny.en',
+    device: 'wasm',
+    dtype: 'q8',
+  };
