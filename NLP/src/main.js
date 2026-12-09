@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { createStage } from './three/renderer.js';
 import { loadCharacter } from './three/character.js';
+import { bus } from './bus.js';
+import { createBubble } from './three/bubble.js';
+import { setupInputBar } from './ui/inputbar.js';
 
 async function boot() {
   const stage = createStage(document.getElementById('stage'));
@@ -28,6 +31,16 @@ async function boot() {
   });
 
   stage.scene.add(npc.model, user.model);
+  const npcBubble = createBubble(npc.model);
+  const userBubble = createBubble(user.model);
+  setupInputBar();
+  
+  bus.on('user:text', (text) => {
+    userBubble.show(text);
+    userBubble.hideAfter(4000);
+  });
+
+window.npcBubble = npcBubble; // for testing from the Console
   npc.play('idle');
   user.play('idle');
 
@@ -36,6 +49,7 @@ async function boot() {
     npc.mixer.update(dt);
     user.mixer.update(dt);
     stage.renderer.render(stage.scene, stage.camera);
+    stage.labelRenderer.render(stage.scene, stage.camera);
   });
 
   // Console access for testing
