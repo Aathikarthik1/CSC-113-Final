@@ -1,3 +1,4 @@
+
 import * as THREE from 'three';
 import { createStage } from './three/renderer.js';
 import { loadCharacter } from './three/character.js';
@@ -27,18 +28,35 @@ async function boot() {
   const stage = createStage(document.getElementById('stage'));
   const clock = new THREE.Clock();
 
-const clips = {
-  idle: `${BASE}animations/idle.fbx`,
-  talk: `${BASE}animations/talk.fbx`,
-};
+  let npc = null;
+  let user = null;
+  let npcLip = null;
 
-  const npc = await loadCharacter({
+  // Start rendering immediately
+  stage.renderer.setAnimationLoop(() => {
+    const dt = clock.getDelta();
+
+    if (npc) npc.mixer.update(dt);
+    if (user) user.mixer.update(dt);
+    if (npcLip) npcLip.update(getLevel());
+
+    stage.renderer.render(stage.scene, stage.camera);
+    stage.labelRenderer.render(stage.scene, stage.camera);
+  });
+
+  const clips = {
+    idle: `${BASE}animations/idle.fbx`,
+    talk: `${BASE}animations/talk.fbx`,
+  };
+
+  npc = await loadCharacter({
     modelUrl: `${BASE}models/npc.fbx`,
     clips,
     position: [1.2, 0, 0],
     rotationY: -(Math.PI / 2 - 0.35),
   });
-  const user = await loadCharacter({
+
+  user = await loadCharacter({
     modelUrl: `${BASE}models/user.fbx`,
     clips,
     position: [-1.2, 0, 0],
@@ -51,16 +69,7 @@ const clips = {
 
   const npcBubble = createBubble(npc.model);
   const userBubble = createBubble(user.model);
-  const npcLip = createLipSync(npc.model);
-
-  stage.renderer.setAnimationLoop(() => {
-    const dt = clock.getDelta();
-    npc.mixer.update(dt);
-    user.mixer.update(dt);
-    npcLip.update(getLevel());
-    stage.renderer.render(stage.scene, stage.camera);
-    stage.labelRenderer.render(stage.scene, stage.camera);
-  });
+  npcLip = createLipSync(npc.model);
 
   // Console access for testing
   window.npc = npc;
@@ -133,11 +142,13 @@ const clips = {
       npcBubble.hideAfter(4000);
     }
   });
+
   bus.on('state:timeout', () => {
     bus.emit('interrupt');
     npcBubble.show('(No response. Try again.)');
     npcBubble.hideAfter(4000);
   });
+
   bus.on('tts:error', (msg) => console.error('TTS error:', msg));
 
   // ---- Model loading progress ----
