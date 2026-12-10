@@ -4,15 +4,29 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>AI NPC Illustration</title>
-    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/home.css" />
   </head>
   <body>
-    <canvas id="stage"></canvas>
-    <form id="inputBar">
-      <input id="textInput" type="text" placeholder="Say something..." autocomplete="off" />
-      <button type="button" id="micBtn" title="Voice input (coming soon)">🎤</button>
-      <button type="submit">Send</button>
-    </form>
-    <script type="module" src="/src/main.js"></script>
+    <main class="container">
+      <h1>Natural Language Processing in Video Games</h1>
+
+      <div class="info">
+        <section id="model">
+          <h2><a href="https://huggingface.co/onnx-community/Qwen2.5-0.5B-Instruct">Qwen2.5-0.5B-Instruct</a></h2>
+          <p>Qwen2.5-0.5B-Instruct is a small language model from Alibaba's Qwen team that reads what you say and writes Mara's reply. <br> It runs entirely in in the browswer, using WEBGPU.</p>
+        </section>
+
+        <section>
+            <h2 href=""><a href="https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX">Kokoro-82M</a></h2>
+            <p> Kokoro is a lightweight text to speech model with 82 million paramters that turns Mara's reply into speech.</p>
+        </section>
+        <section>
+            <h2><a href="https://huggingface.co/onnx-community/whisper-tiny.en">Whisper tiny.en</a></h2>
+            <p>Whisper is OpenAI's speech recognition model. It listes to your microphone and converts the speech into text.</p>
+        </section>
+      </div>
+
+      <a class="start" href="/app.html">Start the demo</a>
+    </main>
   </body>
 </html>
