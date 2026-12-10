@@ -23,10 +23,9 @@ const HINTS = {
 };
 
 async function boot() {
+  const BASE = import.meta.env.BASE_URL;
   const stage = createStage(document.getElementById('stage'));
   const clock = new THREE.Clock();
-
-  const BASE = import.meta.env.BASE_URL;
 
 const clips = {
   idle: `${BASE}animations/idle.fbx`,
