@@ -26,19 +26,21 @@ async function boot() {
   const stage = createStage(document.getElementById('stage'));
   const clock = new THREE.Clock();
 
-  const clips = {
-    idle: '/animations/idle.fbx',
-    talk: '/animations/talk.fbx',
-  };
+  const BASE = import.meta.env.BASE_URL;
+
+const clips = {
+  idle: `${BASE}animations/idle.fbx`,
+  talk: `${BASE}animations/talk.fbx`,
+};
 
   const npc = await loadCharacter({
-    modelUrl: '/models/npc.fbx',
+    modelUrl: `${BASE}models/npc.fbx`,
     clips,
     position: [1.2, 0, 0],
     rotationY: -(Math.PI / 2 - 0.35),
   });
   const user = await loadCharacter({
-    modelUrl: '/models/user.fbx',
+    modelUrl: `${BASE}models/user.fbx`,
     clips,
     position: [-1.2, 0, 0],
     rotationY: Math.PI / 2 - 0.35,
