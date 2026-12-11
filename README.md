@@ -33,4 +33,4 @@ Some questions might not work, since this is a very small AI model. For example:
 
 ## How it was built
 
-The homepage was coded by me. Claude gave me a workflow that I could follow to build the demo. I used Cursor as my development environment and built the website with Vite. The workflow is included in this GitHub repo.
+The homepage was coded by me. Claude did help me by giving me the a workflow that I could follow to build the demo. I used Cursor as my development environment and built the website with Vite. The workflow instruction document is included in this GitHub repo.
